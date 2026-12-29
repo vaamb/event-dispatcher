@@ -57,6 +57,6 @@ class AsyncInMemoryDispatcher(AsyncDispatcher):
     async def initialize(self) -> None:
         pass
 
-    async def stop(self, timeout: float = 2.0) -> None:
-        await super().stop(timeout)
+    async def _handle_stop_signal(self, *args, **kwargs) -> None:
+        await super()._handle_stop_signal(*args, **kwargs)
         self.pubsub.broker.unlink(self.pubsub)

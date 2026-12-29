@@ -56,6 +56,6 @@ class InMemoryDispatcher(Dispatcher):
             else:
                 yield message
 
-    def stop(self, timeout: float = 2.0) -> None:
-        super().stop(timeout)
+    def _handle_stop_signal(self, *args, **kwargs) -> None:
+        super()._handle_stop_signal(*args, **kwargs)
         self.pubsub.broker.unlink(self.pubsub)
