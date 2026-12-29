@@ -432,9 +432,13 @@ class Dispatcher(BaseDispatcher["EventHandler"], ABC):
                         try:
                             self._trigger_event(event, sid, *args)
                         except StopEvent:
-                            self.emit(
-                                STOP_SIGNAL, room=room, namespace=self.namespace,
-                                ttl=5)
+                            # Dispatchers sharing a single queue each need their
+                            # own copy of a room-wide stop signal. But a handler
+                            # raising `StopEvent` only stops its own dispatcher.
+                            if event == STOP_SIGNAL and room != self.host_uid.hex:
+                                self.emit(
+                                    STOP_SIGNAL, room=room, namespace=self.namespace,
+                                    ttl=5)
                             raise
                         except Exception as e:
                             self.logger.error(
@@ -998,9 +1002,13 @@ class AsyncDispatcher(BaseDispatcher["AsyncEventHandler"], ABC):
                         try:
                             await self._trigger_event(event, sid, *args)
                         except StopEvent:
-                            await self.emit(
-                                STOP_SIGNAL, room=room, namespace=self.namespace,
-                                ttl=5)
+                            # Dispatchers sharing a single queue each need their
+                            # own copy of a room-wide stop signal. But a handler
+                            # raising `StopEvent` only stops its own dispatcher.
+                            if event == STOP_SIGNAL and room != self.host_uid.hex:
+                                await self.emit(
+                                    STOP_SIGNAL, room=room, namespace=self.namespace,
+                                    ttl=5)
                             raise
                         except Exception as e:
                             self.logger.error(

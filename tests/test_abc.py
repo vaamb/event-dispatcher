@@ -523,6 +523,37 @@ class TestListenLoop:
             received = [handler.expect("pong")[1] for _ in range(event_count)]
             assert received == list(range(event_count))
 
+    def test_stop_event_spares_the_room(self, namespace):
+        """A handler raising `StopEvent` doesn't stop the rest of the room."""
+        handler = PingPong()
+        survivor = make_dispatcher(namespace, handler)
+        stopping = InMemoryDispatcher(namespace)
+
+        @stopping.on("pong")
+        def on_pong(data) -> None:
+            raise StopEvent("Stop on first event")
+
+        with running(survivor), running(stopping):
+            survivor.enter_room("workers")
+            stopping.enter_room("workers")
+
+            survivor.emit("pong", "first", room="workers")
+            wait_until(lambda: not stopping.running)
+            # Delivery is FIFO: a stop signal would be read before "second"
+            survivor.emit("pong", "second", room="workers")
+
+            assert (handler.expect("pong"))[1] == "first"
+            assert (handler.expect("pong"))[1] == "second"
+            assert survivor.running
+
+    def test_stop_leaves_no_stop_signal_behind(self, namespace):
+        """A leftover stop signal would stop the dispatcher's next run."""
+        dispatcher = InMemoryDispatcher(namespace)
+        with running(dispatcher):
+            pass
+
+        assert dispatcher.pubsub.messages.empty()
+
     def test_rooms(self, namespace):
         """Events are only delivered to dispatchers that are in the room."""
         handler1 = PingPong()
@@ -626,6 +657,37 @@ class TestAsyncListenLoop:
             received = [
                 (await handler.expect("pong"))[1] for _ in range(event_count)]
             assert received == list(range(event_count))
+
+    async def test_stop_event_spares_the_room(self, namespace):
+        """A handler raising `StopEvent` doesn't stop the rest of the room."""
+        handler = AsyncPingPong()
+        survivor = make_async_dispatcher(namespace, handler)
+        stopping = AsyncInMemoryDispatcher(namespace)
+
+        @stopping.on("pong")
+        def on_pong(data) -> None:
+            raise StopEvent("Stop on first event")
+
+        async with async_running(survivor), async_running(stopping):
+            survivor.enter_room("workers")
+            stopping.enter_room("workers")
+
+            await survivor.emit("pong", "first", room="workers")
+            await async_wait_until(lambda: not stopping.running)
+            # Delivery is FIFO: a stop signal would be read before "second"
+            await survivor.emit("pong", "second", room="workers")
+
+            assert (await handler.expect("pong"))[1] == "first"
+            assert (await handler.expect("pong"))[1] == "second"
+            assert survivor.running
+
+    async def test_stop_leaves_no_stop_signal_behind(self, namespace):
+        """A leftover stop signal would stop the dispatcher's next run."""
+        dispatcher = AsyncInMemoryDispatcher(namespace)
+        async with async_running(dispatcher):
+            pass
+
+        assert dispatcher.pubsub.messages.empty()
 
     async def test_rooms(self, namespace):
         """Events are only delivered to dispatchers that are in the room."""
