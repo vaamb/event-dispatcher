@@ -15,8 +15,6 @@ class InMemoryDispatcher(Dispatcher):
 
     :param namespace: The name of the dispatcher the events will be sent from
                       and sent to
-    :param pubsub: A pub sub having at least the methods 'listen', 'publish' and
-                   'subscribe'
     :param parent_logger: A logging.Logger instance. The dispatcher logger
                           will be set to 'parent_logger.namespace'
     """

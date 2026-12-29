@@ -24,10 +24,10 @@ Features
 - **Broker-agnostic** — swap backends without changing application code
 - **Namespaces and rooms** — independent pub/sub channels with targeted or
   broadcast delivery
-- **Decorator and class-based handlers** — register handlers with `@dispatcher.on()`
-  or by subclassing `EventHandler`
+- **Decorator and class-based handlers** — register handlers with
+  `@dispatcher.on("event")` or by subclassing `EventHandler`
 - **Session management** — per-identifier session data via a context manager
-- **Background jobs** — schedule recurring tasks tied to the dispatcher lifecycle
+- **Background jobs** — run functions in threads or tasks managed by the dispatcher
 - **Reconnection** — exponential backoff reconnection with configurable retry
 - **Custom serialization** — uses `orjson` when available, falls back to `json`;
   handles `datetime`, `uuid`, and namedtuples out of the box
@@ -54,6 +54,8 @@ Quick start
 **Decorator-based handlers:**
 
 ```python
+import asyncio
+
 from dispatcher import AsyncInMemoryDispatcher
 
 dispatcher = AsyncInMemoryDispatcher()
@@ -62,14 +64,26 @@ dispatcher = AsyncInMemoryDispatcher()
 async def on_temperature(data):
     print(f"Temperature: {data['value']} °C")
 
-await dispatcher.start()
+async def main():
+    # By default, `start()` blocks until the dispatcher stops
+    await dispatcher.start(block=False)
+    # Let it subscribe: events sent before that are lost, even if `emit()`
+    # returns `True`
+    await asyncio.sleep(0.1)
 
-await dispatcher.emit("temperature_update", data={"value": 22.5})
+    await dispatcher.emit("temperature_update", data={"value": 22.5})
+
+    # Keep running until the dispatcher stops
+    await dispatcher.wait()
+
+asyncio.run(main())
 ```
 
 **Class-based handlers:**
 
 ```python
+import asyncio
+
 from dispatcher import AsyncEventHandler, AsyncInMemoryDispatcher
 
 class MyHandler(AsyncEventHandler):
@@ -80,9 +94,30 @@ dispatcher = AsyncInMemoryDispatcher()
 handler = MyHandler()
 dispatcher.register_event_handler(handler)
 
-await dispatcher.start()
+async def main():
+    await dispatcher.start(block=False)
+    await asyncio.sleep(0.1)
 
-await dispatcher.emit("temperature_update", data={"value": 22.5})
+    await dispatcher.emit("temperature_update", data={"value": 22.5})
+
+    await dispatcher.wait()
+
+asyncio.run(main())
+```
+
+**Limitation: async handlers must be `async def` functions.** An `AsyncDispatcher`
+also accepts regular functions, but it does not await what they return. A lambda
+returning a coroutine, or an object with an `async def __call__`, is called but its
+body never runs:
+
+```python
+# Doesn't work: the coroutine is never awaited
+dispatcher.on("temperature_update", lambda data: on_temperature(data))
+
+# Works
+@dispatcher.on("temperature_update")
+async def handler(data):
+    await on_temperature(data)
 ```
 
 **Get the sender address:**
@@ -111,6 +146,18 @@ await dispatcher.emit("event", data={"key": "value"}, to=remote_sid)
 ```python
 async with dispatcher.session(identifier) as session:
     session["key"] = "value"
+```
+
+**Limitation: datetimes are sent differently without `orjson`.** They always arrive
+as ISO 8601 strings, but the `json` fallback converts them to UTC, drops the
+microseconds, and takes a datetime without a timezone as the sender's local time.
+`orjson` sends them as they are. Use timezone-aware datetimes to always send the
+right moment:
+
+```python
+from datetime import datetime, timezone
+
+await dispatcher.emit("event", data={"timestamp": datetime.now(timezone.utc)})
 ```
 
 ---
