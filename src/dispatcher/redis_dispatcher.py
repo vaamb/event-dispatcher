@@ -7,11 +7,11 @@ from typing import Iterator
 
 if t.TYPE_CHECKING:
     import redis
-
-try:
-    import redis
-except ImportError:
-    redis = None  # ty: ignore[invalid-assignment]
+else:
+    try:
+        import redis
+    except ImportError:
+        redis = None
 
 from .ABC import Dispatcher
 
@@ -60,7 +60,7 @@ class RedisDispatcher(Dispatcher):
         return self._redis
 
     @property
-    def pubsub(self) -> redis_client.client.PubSub:  # ty: ignore[unresolved-attribute]
+    def pubsub(self) -> redis.client.PubSub:
         if self._pubsub is None:
             self._pubsub = self.redis_client.pubsub(ignore_subscribe_messages=True)
         return self._pubsub

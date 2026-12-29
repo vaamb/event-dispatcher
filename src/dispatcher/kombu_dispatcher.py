@@ -8,11 +8,11 @@ from typing import Iterator
 
 if t.TYPE_CHECKING:
     import kombu
-
-try:
-    import kombu
-except ImportError:
-    kombu = None  # ty: ignore[invalid-assignment]
+else:
+    try:
+        import kombu
+    except ImportError:
+        kombu = None
 
 from .ABC import Dispatcher
 

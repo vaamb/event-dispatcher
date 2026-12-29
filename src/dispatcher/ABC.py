@@ -252,10 +252,10 @@ class Dispatcher(BaseDispatcher["EventHandler"], ABC):
         """
         super().__init__(namespace, parent_logger, reconnection, debug)
 
-        self._running: Event = Event()
-        self._connected: Event = Event()
-        self._reconnecting: Event = Event()
-        self._shutdown_event: Event = Event()
+        self._running = Event()
+        self._connected = Event()
+        self._reconnecting = Event()
+        self._shutdown_event = Event()
 
         # Thread management
         self._threads: dict[str, Thread] = {}

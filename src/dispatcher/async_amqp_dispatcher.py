@@ -9,11 +9,11 @@ from .ABC import AsyncDispatcher
 
 if t.TYPE_CHECKING:
     import aio_pika
-
-try:
-    import aio_pika
-except ImportError:
-    aio_pika = None  # ty: ignore[invalid-assignment]
+else:
+    try:
+        import aio_pika
+    except ImportError:
+        aio_pika = None
 
 
 class AsyncAMQPDispatcher(AsyncDispatcher):
