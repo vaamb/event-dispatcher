@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fix `start(retry=True)` and `connect(retry=True)`: when the broker was not
+  reachable at startup, they gave up after the first attempt instead of
+  retrying until it is. `stop()` can now be called while they are retrying (#XXX)
+
 ## 0.9.0 — September 2026
 
 - Fix `RedisDispatcher` and `AsyncRedisDispatcher` — neither could send or
