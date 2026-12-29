@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 — December 2026
 
 - Fix `start(retry=True)` and `connect(retry=True)`: when the broker was not
   reachable at startup, they gave up after the first attempt instead of
   retrying until it is. `stop()` can now be called while they are retrying (#75)
+- Add an optional dependency group per backend (`amqp`, `async-amqp`, `redis`,
+  `async-redis`) and one for the faster serializer (`orjson`) (#74)
+- Move the test packages from the `test` extra to a `test` dependency group (#73)
 - Bump `ty` to 1.0.0 and fix the warnings it surfaced (#76)
 - Fix `InMemoryDispatcher` and `AsyncInMemoryDispatcher` not receiving events once
   restarted, and still queueing them after a handler raised `StopEvent` (#77)

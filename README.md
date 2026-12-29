@@ -167,7 +167,7 @@ Installation
 
 ```bash
 pip install event-dispatcher
-pip3 install git+https://github.com/vaamb/event-dispatcher.git@0.9.0
+pip3 install git+https://github.com/vaamb/event-dispatcher.git@0.10.0
 ```
 
 Optional backend dependencies:
@@ -183,5 +183,5 @@ pip install aio-pika       # AsyncAMQPDispatcher
 Status
 ------
 
-Active. `v0.9.0`. Used in production as part of the gaia-ouranos ecosystem.
+Active. `v0.10.0`. Used in production as part of the gaia-ouranos ecosystem.
 Python 3.11–3.14 supported, tested in CI across all versions.
