@@ -366,6 +366,15 @@ class TestPubSubChannels:
 
 @pytest.mark.parametrize("backend", [RedisBackend], ids=["redis"], indirect=True)
 class TestRedisChannels:
+    def test_failed_subscription_is_a_connection_loss(self, backend, namespace):
+        """redis-py's `ConnectionError` isn't the builtin one that the main loop
+        catches to reconnect."""
+        dispatcher = backend.make_dispatcher(namespace, backend.unreachable_url)
+        dispatcher._running.set()
+
+        with pytest.raises(ConnectionError):
+            next(dispatcher._listen())
+
     def test_custom_name_subscribes_to_both_channels(self, backend, namespace, url):
         """A dispatcher given a queue name listens on that channel on top of
         its namespace, like a named queue is also bound to the namespace."""

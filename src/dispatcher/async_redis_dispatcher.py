@@ -130,10 +130,10 @@ class AsyncRedisDispatcher(AsyncDispatcher):
 
     async def _listen(self) -> AsyncGenerator[bytes, None]:
         pubsub = self.pubsub
-        if not pubsub.subscribed:
-            await pubsub.subscribe(*self._channels())
         while self.running:
             try:
+                if not pubsub.subscribed:
+                    await pubsub.subscribe(*self._channels())
                 # Short timeout so the loop regularly checks `running`.
                 # `handle_message()` returns `None` on timeout and for the
                 # (ignored) subscribe confirmations.

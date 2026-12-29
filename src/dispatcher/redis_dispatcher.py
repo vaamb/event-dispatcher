@@ -126,10 +126,10 @@ class RedisDispatcher(Dispatcher):
 
     def _listen(self) -> Iterator[bytes]:
         pubsub = self.pubsub
-        if not pubsub.subscribed:
-            pubsub.subscribe(*self._channels())
         while self.running:
             try:
+                if not pubsub.subscribed:
+                    pubsub.subscribe(*self._channels())
                 # Short timeout so `stop()` is noticed even if the stop signal
                 # never reaches this dispatcher. `handle_message()` returns
                 # `None` on timeout and for the (ignored) subscribe confirmations.

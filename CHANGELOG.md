@@ -13,6 +13,8 @@
 - Fix a handler raising `StopEvent` on an event sent to a room: it stopped every
   dispatcher in that room instead of only its own. `stop()` also no longer
   leaves behind a second stop signal (#79)
+- Fix `RedisDispatcher` and `AsyncRedisDispatcher` stopping instead of reconnecting
+  when the connection is lost before they subscribed (#80)
 
 ## 0.9.0 — September 2026
 
