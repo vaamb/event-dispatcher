@@ -132,12 +132,12 @@ class AsyncEventHandler(BaseEventHandler[AsyncDispatcher]):
     def session(self, sid: Hashable):
         return self.dispatcher.session(sid)
 
-    async def disconnect(self, sid: str | UUID) -> None:  # ty: ignore[invalid-method-override]
+    async def disconnect(self, sid: str | UUID) -> None:  # ty: ignore[incompatible-method-override]
         if isinstance(sid, str):
             sid = UUID(sid)
         await self.dispatcher.disconnect(sid)
 
-    async def emit(  # ty: ignore[invalid-method-override]
+    async def emit(  # ty: ignore[incompatible-method-override]
             self,
             event: str,
             data: DataType = EMPTY,

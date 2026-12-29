@@ -4,7 +4,8 @@
 
 - Fix `start(retry=True)` and `connect(retry=True)`: when the broker was not
   reachable at startup, they gave up after the first attempt instead of
-  retrying until it is. `stop()` can now be called while they are retrying (#XXX)
+  retrying until it is. `stop()` can now be called while they are retrying (#75)
+- Bump `ty` to 1.0.0 and fix the warnings it surfaced (#76)
 
 ## 0.9.0 — September 2026
 

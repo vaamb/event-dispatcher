@@ -10,17 +10,17 @@ from .ABC import AsyncDispatcher
 if t.TYPE_CHECKING:
     from redis import asyncio as aioredis
     from redis.exceptions import RedisError
-
-try:
-    from redis import asyncio as aioredis
-    from redis.exceptions import RedisError
-except ImportError:
+else:
     try:
-        import aioredis  # ty: ignore[unresolved-import]
-        from aioredis.exceptions import RedisError  # ty: ignore[unresolved-import]
+        from redis import asyncio as aioredis
+        from redis.exceptions import RedisError
     except ImportError:
-        aioredis = None  # ty: ignore[conflicting-declarations]
-        RedisError = Exception  # ty: ignore[invalid-assignment]
+        try:
+            import aioredis
+            from aioredis.exceptions import RedisError
+        except ImportError:
+            aioredis = None
+            RedisError = Exception
 
 
 class AsyncRedisDispatcher(AsyncDispatcher):
@@ -57,19 +57,19 @@ class AsyncRedisDispatcher(AsyncDispatcher):
         self.redis_options: dict = redis_options or {}
         self.redis_url: str = url
         self.queue_options: dict = queue_options or {}
-        self._redis: aioredis.Redis | None = None  # ty: ignore[unresolved-attribute]
-        self._pubsub: aioredis.client.PubSub | None = None  # ty: ignore[unresolved-attribute]
+        self._redis: aioredis.Redis | None = None
+        self._pubsub: aioredis.client.PubSub | None = None
         # Do not close the client under a publish in progress
         self._publisher_lock = asyncio.Lock()
 
     @property
-    def redis_client(self) -> aioredis.Redis:  # ty: ignore[unresolved-attribute]
+    def redis_client(self) -> aioredis.Redis:
         if self._redis is None:
-            self._redis = aioredis.Redis.from_url(self.redis_url, **self.redis_options)  # ty: ignore[unresolved-attribute]
+            self._redis = aioredis.Redis.from_url(self.redis_url, **self.redis_options)
         return self._redis
 
     @property
-    def pubsub(self) -> aioredis.client.PubSub:  # ty: ignore[unresolved-attribute]
+    def pubsub(self) -> aioredis.client.PubSub:
         if self._pubsub is None:
             self._pubsub = self.redis_client.pubsub(ignore_subscribe_messages=True)
         return self._pubsub
