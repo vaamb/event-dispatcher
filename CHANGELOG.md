@@ -10,6 +10,9 @@
   restarted, and still queueing them after a handler raised `StopEvent` (#77)
 - Fix `InMemoryDispatcher` and `AsyncInMemoryDispatcher` never receiving events
   when their namespace starts or ends with a slash (#78)
+- Fix a handler raising `StopEvent` on an event sent to a room: it stopped every
+  dispatcher in that room instead of only its own. `stop()` also no longer
+  leaves behind a second stop signal (#79)
 
 ## 0.9.0 — September 2026
 
