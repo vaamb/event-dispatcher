@@ -29,6 +29,10 @@ class AsyncInMemoryDispatcher(AsyncDispatcher):
         super().__init__(namespace, parent_logger, reconnection, debug)
 
     async def _broker_reachable(self) -> bool:
+        # Start from a fresh pubsub, the one of a previous run has been unlinked
+        # from its broker and so is useless
+        self.pubsub.broker.unlink(self.pubsub)
+        self.pubsub = AsyncPubSub(self.namespace)
         return True
 
     async def _publish(
@@ -57,6 +61,6 @@ class AsyncInMemoryDispatcher(AsyncDispatcher):
     async def initialize(self) -> None:
         pass
 
-    async def stop(self, timeout: float = 2.0) -> None:
-        await super().stop(timeout)
+    async def _handle_stop_signal(self, *args, **kwargs) -> None:
+        await super()._handle_stop_signal(*args, **kwargs)
         self.pubsub.broker.unlink(self.pubsub)

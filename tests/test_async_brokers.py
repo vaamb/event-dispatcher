@@ -7,7 +7,7 @@ import asyncio
 import pytest
 
 from dispatcher import (
-    AsyncAMQPDispatcher, AsyncInMemoryDispatcher, AsyncRedisDispatcher)
+    AsyncAMQPDispatcher, AsyncInMemoryDispatcher, AsyncRedisDispatcher, StopEvent)
 
 from conftest import (
     RABBITMQ_URL, REDIS_URL, require_broker, async_running as running,
@@ -299,6 +299,37 @@ class TestAMQPQueues:
             assert sid == emitter.host_uid
             sid, data = await handler2.expect("pong")
             assert sid == emitter.host_uid
+
+
+@pytest.mark.parametrize("backend", [InMemoryBackend], ids=["in_memory"], indirect=True)
+class TestInMemory:
+    async def test_restart(self, backend, namespace, url):
+        handler = AsyncPingPong()
+        dispatcher = backend.make_dispatcher(namespace, url, handler)
+        async with running(dispatcher):
+            pass
+
+        # `stop()` clears the handlers
+        handler = AsyncPingPong()
+        dispatcher.register_event_handler(handler)
+        async with running(dispatcher):
+            await dispatcher.emit("pong", {"key": "value"})
+
+            sid, data = await handler.expect("pong")
+            assert data == {"key": "value"}
+
+    async def test_stop_event_releases_connections(self, backend, namespace, url):
+        dispatcher = backend.make_dispatcher(namespace, url)
+
+        @dispatcher.on("stop")
+        def on_stop() -> None:
+            raise StopEvent
+
+        async with running(dispatcher):
+            await dispatcher.emit("stop")
+            await wait_until(lambda: not dispatcher.running)
+
+        backend.assert_connections_released(dispatcher)
 
 
 @pytest.mark.parametrize(

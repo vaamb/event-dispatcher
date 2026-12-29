@@ -13,7 +13,7 @@ import time
 
 import pytest
 
-from dispatcher import InMemoryDispatcher, KombuDispatcher, RedisDispatcher
+from dispatcher import InMemoryDispatcher, KombuDispatcher, RedisDispatcher, StopEvent
 
 from conftest import (
     RABBITMQ_URL, REDIS_URL, require_broker, running, wait_until,
@@ -297,6 +297,37 @@ class TestKombuQueues:
             assert sid == emitter.host_uid
             sid, data = handler2.expect("pong")
             assert sid == emitter.host_uid
+
+
+@pytest.mark.parametrize("backend", [InMemoryBackend], ids=["in_memory"], indirect=True)
+class TestInMemory:
+    def test_restart(self, backend, namespace, url):
+        handler = PingPong()
+        dispatcher = backend.make_dispatcher(namespace, url, handler)
+        with running(dispatcher):
+            pass
+
+        # `stop()` clears the handlers
+        handler = PingPong()
+        dispatcher.register_event_handler(handler)
+        with running(dispatcher):
+            dispatcher.emit("pong", {"key": "value"})
+
+            sid, data = handler.expect("pong")
+            assert data == {"key": "value"}
+
+    def test_stop_event_releases_connections(self, backend, namespace, url):
+        dispatcher = backend.make_dispatcher(namespace, url)
+
+        @dispatcher.on("stop")
+        def on_stop() -> None:
+            raise StopEvent
+
+        with running(dispatcher):
+            dispatcher.emit("stop")
+            wait_until(lambda: not dispatcher.running)
+
+        backend.assert_connections_released(dispatcher)
 
 
 @pytest.mark.parametrize(
