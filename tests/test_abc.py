@@ -17,6 +17,11 @@ from conftest import (
 from handlers import AsyncPingPong, PingPong
 
 
+# The reconnection loops sleep for seconds, tests patch their sleep
+REAL_SLEEP = time.sleep
+REAL_ASYNC_SLEEP = asyncio.sleep
+
+
 class MockBaseDispatcher(BaseDispatcher):
     _get_event_handlers = Mock()
 
@@ -257,6 +262,34 @@ class TestDispatcher(TestCase):
         # Verify default handler was called with correct arguments
         mock_handler.assert_called_once_with(test_data)
 
+    def test_initial_connection_retries(self):
+        """`start(retry=True)` keeps trying until the broker is up."""
+        dispatcher = MockDispatcher()
+        dispatcher._broker_reachable = Mock(side_effect=[False, False, True])
+
+        with patch("dispatcher.ABC.time.sleep", lambda _: REAL_SLEEP(0.01)):
+            dispatcher.start(retry=True, block=False)
+            wait_until(lambda: dispatcher.running)
+            assert dispatcher._broker_reachable.call_count == 3
+            assert dispatcher.connected is True
+            assert dispatcher.reconnecting is False
+            dispatcher.stop()
+
+    def test_stop_during_initial_connection(self):
+        dispatcher = MockDispatcher()
+        dispatcher._broker_reachable = Mock(return_value=False)
+
+        with patch("dispatcher.ABC.time.sleep", lambda _: REAL_SLEEP(0.01)):
+            dispatcher.start(retry=True, block=False)
+            wait_until(lambda: dispatcher._broker_reachable.call_count > 2)
+            assert dispatcher.running is False
+
+            dispatcher.stop()
+            assert dispatcher.reconnecting is False
+            attempts = dispatcher._broker_reachable.call_count
+            REAL_SLEEP(0.1)
+            assert dispatcher._broker_reachable.call_count == attempts
+
     def test_background_tasks(self):
         """Test background tasks."""
         called = False
@@ -393,6 +426,35 @@ class TestAsyncDispatcher:
 
         # Verify default handler was called with correct arguments
         mock_handler.assert_called_once_with(test_data)
+
+    async def test_initial_connection_retries(self):
+        """`start(retry=True)` keeps trying until the broker is up."""
+        dispatcher = MockAsyncDispatcher()
+        dispatcher._broker_reachable = AsyncMock(side_effect=[False, False, True])
+
+        with patch("dispatcher.ABC.asyncio.sleep", lambda _: REAL_ASYNC_SLEEP(0.01)):
+            await dispatcher.start(retry=True, block=False)
+            await async_wait_until(lambda: dispatcher.running)
+            assert dispatcher._broker_reachable.await_count == 3
+            assert dispatcher.connected is True
+            assert dispatcher.reconnecting is False
+            await dispatcher.stop()
+
+    async def test_stop_during_initial_connection(self):
+        dispatcher = MockAsyncDispatcher()
+        dispatcher._broker_reachable = AsyncMock(return_value=False)
+
+        with patch("dispatcher.ABC.asyncio.sleep", lambda _: REAL_ASYNC_SLEEP(0.01)):
+            await dispatcher.start(retry=True, block=False)
+            await async_wait_until(
+                lambda: dispatcher._broker_reachable.await_count > 2)
+            assert dispatcher.running is False
+
+            await dispatcher.stop()
+            assert dispatcher.reconnecting is False
+            attempts = dispatcher._broker_reachable.await_count
+            await REAL_ASYNC_SLEEP(0.1)
+            assert dispatcher._broker_reachable.await_count == attempts
 
     async def test_background_tasks(self):
         """Test background tasks."""

@@ -384,10 +384,14 @@ class Dispatcher(BaseDispatcher["EventHandler"], ABC):
         retry_sleep = 1
         self.logger.info("Starting the reconnection loop in 1 sec")
         time.sleep(retry_sleep)
-        while self.running and self.reconnecting:
+        # Don't check `self.running`: it isn't set yet during the initial connection
+        while self.reconnecting:
             self.logger.info(
                     "Attempting to reconnect to the message broker")
             connected = self._broker_reachable()
+            if not self.reconnecting:
+                # Stopped while trying to reach the broker
+                break
             if connected:
                 self.logger.info("Reconnection successful")
                 self._handle_broker_connect()
@@ -750,14 +754,21 @@ class Dispatcher(BaseDispatcher["EventHandler"], ABC):
                         before interrupting it.
         """
         if not self.running:
-            raise RuntimeError("Not running")
+            if not self.reconnecting:
+                raise RuntimeError("Not running")
+            # Still trying to connect for the first time, there is no main loop
+            self.logger.info("Stopping dispatcher before its first connection")
+            self._handle_stop_signal()
+            return
 
         self.logger.info("Stopping dispatcher...")
 
         # Set shutdown flag to prevent new tasks
         self._shutdown_event.set()
-        # Clear running flag to break the `_master_loop`
+        # Clear running and reconnecting flags to break the `_master_loop` and
+        # the `_reconnection_loop`
         self._running.clear()
+        self._reconnecting.clear()
 
         try:
             # Send stop signal to all rooms and wake the listener loop in case
@@ -939,10 +950,14 @@ class AsyncDispatcher(BaseDispatcher["AsyncEventHandler"], ABC):
         retry_sleep = 1
         self.logger.info("Starting the reconnection loop in 1 sec")
         await asyncio.sleep(retry_sleep)
-        while self.running and self.reconnecting:
+        # Don't check `self.running`: it isn't set yet during the initial connection
+        while self.reconnecting:
             self.logger.info(
                     "Attempting to reconnect to the message broker")
             connected = await self._broker_reachable()
+            if not self.reconnecting:
+                # Stopped while trying to reach the broker
+                break
             if connected:
                 self.logger.info("Reconnection successful")
                 await self._handle_broker_connect()
@@ -1309,14 +1324,21 @@ class AsyncDispatcher(BaseDispatcher["AsyncEventHandler"], ABC):
                         before cancelling it.
         """
         if not self.running:
-            raise RuntimeError("Not running")
+            if not self.reconnecting:
+                raise RuntimeError("Not running")
+            # Still trying to connect for the first time, there is no main loop
+            self.logger.info("Stopping dispatcher before its first connection")
+            await self._handle_stop_signal()
+            return
 
         self.logger.info("Stopping dispatcher...")
 
         # Set shutdown flag to prevent new tasks
         self._shutdown_event.set()
-        # Clear running flag to break the `_master_loop`
+        # Clear running and reconnecting flags to break the `_master_loop` and
+        # the `_reconnection_loop`
         self._running.clear()
+        self._reconnecting.clear()
 
         try:
             # Send stop signal to all rooms and wake the listener loop in case
