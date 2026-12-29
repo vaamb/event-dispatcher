@@ -211,6 +211,16 @@ class TestDispatcher:
             sid, data = await handler.expect("pong")
             assert data == "marker"
 
+    async def test_slashes_around_namespace(self, backend, namespace, url):
+        handler = AsyncPingPong()
+        dispatcher = backend.make_dispatcher(f"/{namespace}/", url, handler)
+
+        async with running(dispatcher):
+            await dispatcher.emit("pong", {"key": "value"})
+
+            sid, data = await handler.expect("pong")
+            assert data == {"key": "value"}
+
 
 @real_brokers_only
 class TestConnectionLoss:

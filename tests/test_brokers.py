@@ -218,6 +218,16 @@ class TestDispatcher:
             sid, data = handler.expect("pong")
             assert data == "marker"
 
+    def test_slashes_around_namespace(self, backend, namespace, url):
+        handler = PingPong()
+        dispatcher = backend.make_dispatcher(f"/{namespace}/", url, handler)
+
+        with running(dispatcher):
+            dispatcher.emit("pong", {"key": "value"})
+
+            sid, data = handler.expect("pong")
+            assert data == {"key": "value"}
+
 
 @real_brokers_only
 class TestConnectionLoss:
