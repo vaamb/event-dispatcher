@@ -27,8 +27,8 @@ class InMemoryDispatcher(Dispatcher):
             reconnection: bool = True,
             debug: bool = False,
     ) -> None:
-        self.pubsub = StupidPubSub(namespace)
         super().__init__(namespace, parent_logger, reconnection, debug)
+        self.pubsub = StupidPubSub(self.namespace)
 
     def _broker_reachable(self) -> bool:
         # Start from a fresh pubsub, the one of a previous run has been unlinked

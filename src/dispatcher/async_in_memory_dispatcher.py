@@ -25,8 +25,8 @@ class AsyncInMemoryDispatcher(AsyncDispatcher):
             reconnection: bool = True,
             debug: bool = False,
     ) -> None:
-        self.pubsub: AsyncPubSub = AsyncPubSub(namespace)
         super().__init__(namespace, parent_logger, reconnection, debug)
+        self.pubsub: AsyncPubSub = AsyncPubSub(self.namespace)
 
     async def _broker_reachable(self) -> bool:
         # Start from a fresh pubsub, the one of a previous run has been unlinked
